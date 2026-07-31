@@ -1,0 +1,218 @@
+/* Scholarly Design System Stylesheet */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&display=swap');
+
+:root {
+    --oxford-navy: #0f172a;
+    --oxford-navy-light: #1e293b;
+    --antique-gold: #d97706;
+    --antique-gold-hover: #b45309;
+    --warm-ivory: #f8fafc;
+    --slate-gray: #64748b;
+    --dark-charcoal: #334155;
+    --body-font: 'Inter', sans-serif;
+    --heading-font: 'Playfair Display', serif;
+    --glass-bg: rgba(255, 255, 255, 0.85);
+    --glass-border: rgba(15, 23, 42, 0.08);
+}
+
+body {
+    font-family: var(--body-font);
+    background-color: #f1f5f9;
+    color: var(--oxford-navy);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+h1, h2, h3, h4, h5, h6, .scholarly-heading {
+    font-family: var(--heading-font);
+    font-weight: 700;
+    color: var(--oxford-navy);
+}
+
+/* Scholarly Theme Navbar */
+.navbar-scholarly {
+    background-color: var(--oxford-navy) !important;
+    border-bottom: 3px solid var(--antique-gold);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.navbar-scholarly .navbar-brand {
+    font-family: var(--heading-font);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--warm-ivory) !important;
+}
+
+.navbar-scholarly .navbar-brand span {
+    color: var(--antique-gold);
+}
+
+.navbar-scholarly .nav-link {
+    color: #cbd5e1 !important;
+    font-weight: 500;
+    transition: color 0.2s ease, border-bottom 0.2s ease;
+}
+
+.navbar-scholarly .nav-link:hover, .navbar-scholarly .nav-link.active {
+    color: var(--warm-ivory) !important;
+}
+
+/* Buttons */
+.btn-gold {
+    background-color: var(--antique-gold);
+    color: white;
+    font-weight: 500;
+    border: none;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.btn-gold:hover {
+    background-color: var(--antique-gold-hover);
+    color: white;
+    transform: translateY(-1px);
+}
+
+.btn-navy {
+    background-color: var(--oxford-navy);
+    color: var(--warm-ivory);
+    font-weight: 500;
+    border: none;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.btn-navy:hover {
+    background-color: #1e293b;
+    color: white;
+    transform: translateY(-1px);
+}
+
+/* Scholarly Cards */
+.card-scholarly {
+    background: var(--glass-bg);
+    backdrop-filter: blur(8px);
+    border: 1px solid var(--glass-border);
+    border-radius: 12px;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-scholarly:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+.card-header-scholarly {
+    background-color: transparent;
+    border-bottom: 2px solid var(--glass-border);
+    padding: 1.25rem;
+}
+
+/* Books Grid */
+.book-cover-wrapper {
+    position: relative;
+    border-radius: 8px;
+    overflow: hidden;
+    height: 240px;
+    background-color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--glass-border);
+}
+
+.book-cover-placeholder {
+    font-family: var(--heading-font);
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 1rem;
+    color: var(--slate-gray);
+}
+
+.book-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    padding: 0.35em 0.65em;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 4px;
+}
+
+/* Catalog Layout */
+.catalog-sidebar {
+    background-color: white;
+    border-radius: 12px;
+    border: 1px solid var(--glass-border);
+    padding: 1.5rem;
+}
+
+/* Footer styling */
+footer {
+    background-color: #1e293b;
+    color: #f97316 !important;
+    border-top: 3px solid var(--antique-gold);
+    font-size: 0.9rem;
+    padding: 2rem 0;
+    margin-top: auto;
+}
+
+footer h5, footer h6, footer p, footer li, footer a, footer div, footer span {
+    color: #f97316 !important;
+}
+
+footer .footer-portal-title, footer .footer-portal-title i {
+    color: #facc15 !important;
+}
+
+footer .footer-portal-desc {
+    color: #f97316 !important;
+}
+
+footer hr {
+    border-color: rgba(249, 115, 22, 0.2) !important;
+}
+
+/* Alerts and badges */
+.badge-gold {
+    background-color: rgba(217, 119, 6, 0.15);
+    color: var(--antique-gold);
+    border: 1px solid rgba(217, 119, 6, 0.3);
+}
+
+.badge-navy {
+    background-color: rgba(15, 23, 42, 0.1);
+    color: var(--oxford-navy);
+    border: 1px solid rgba(15, 23, 42, 0.2);
+}
+
+/* Micro-animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.4s ease forwards;
+}
+
+/* QR Code Display Card */
+.qr-container {
+    background-color: #fff;
+    padding: 1.5rem;
+    border-radius: 8px;
+    border: 2px dashed var(--antique-gold);
+    display: inline-block;
+}
+
+/* Custom analytics dashboard values */
+.stat-card {
+    border-left: 5px solid var(--antique-gold) !important;
+}
+
+.stat-value {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: var(--oxford-navy);
+}

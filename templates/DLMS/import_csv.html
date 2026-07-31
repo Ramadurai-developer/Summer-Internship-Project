@@ -1,0 +1,74 @@
+{% extends 'DLMS/base.html' %}
+{% block title %}CSV Import - Digital Library{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4 animate-fade-in">
+    <div class="col-md-9 col-lg-8">
+        
+        <!-- Header info -->
+        <div class="card card-scholarly border-0 shadow mb-4">
+            <div class="card-header card-header-scholarly text-center py-4">
+                <i class="fa-solid fa-file-csv text-warning fs-1 mb-2"></i>
+                <h3 class="mb-0 font-family-serif">Bulk Import via CSV</h3>
+                <p class="text-muted small mb-0">Upload list files with ISBN parameters for auto-fetching book details.</p>
+            </div>
+            
+            <div class="card-body p-4">
+                <p class="text-muted">You can upload a CSV table containing lists of books to pre-populate inventory. If you leave <code>title</code> and <code>author</code> empty in the file but provide a valid <code>isbn</code>, our backend will query the free <strong>Open Library API</strong> to auto-fill description details, publishers, authors, and title tags!</p>
+                
+                <form method="POST" enctype="multipart/form-data" class="border p-4 rounded bg-light mb-4">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="csv_file" class="form-label font-weight-bold">Select CSV Catalog File</label>
+                        <input type="file" class="form-control" id="csv_file" name="csv_file" accept=".csv" required>
+                        <div class="form-text">File format must be <code>.csv</code> UTF-8 encoded.</div>
+                    </div>
+                    <button type="submit" class="btn btn-gold w-100 py-2">
+                        <i class="fa-solid fa-upload me-2"></i>Upload and Process Import
+                    </button>
+                </form>
+                
+                <!-- Format Example Table -->
+                <h6 class="font-family-serif text-dark mb-2"><i class="fa-solid fa-circle-info text-warning me-1"></i>Required CSV Schema Column Layout</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm border table-bordered small">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>isbn</th>
+                                <th>title</th>
+                                <th>author</th>
+                                <th>publisher</th>
+                                <th>category</th>
+                                <th>is_ebook</th>
+                                <th>ebook_price</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>9780132350884</code></td>
+                                <td>Clean Code</td>
+                                <td>Robert C Martin</td>
+                                <td>Prentice Hall</td>
+                                <td>Technology</td>
+                                <td><code>true</code></td>
+                                <td><code>24.99</code></td>
+                            </tr>
+                            <tr>
+                                <td><code>9780553380163</code></td>
+                                <td><em>(Leave blank)</em></td>
+                                <td><em>(Leave blank)</em></td>
+                                <td><em>(Leave blank)</em></td>
+                                <td>Science</td>
+                                <td><code>false</code></td>
+                                <td><code>0.00</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <small class="text-muted d-block">Note: In the second row, leaving the title and author blank triggers the ISBN auto-fetch mechanism to search Open Library database during import processing.</small>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

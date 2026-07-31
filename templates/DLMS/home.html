@@ -1,0 +1,399 @@
+{% extends 'DLMS/base.html' %}
+{% block title %} Digital Library System {% endblock %}
+
+{% block extra_head %}
+<style>
+    /* NDL Specific Styles */
+    .ndl-sponsor-row {
+        background-color: #ffffff;
+        padding: 15px 0;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .sponsor-logo-box {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    .sponsor-logo-text {
+        font-size: 0.8rem;
+        line-height: 1.2;
+        color: #1e293b;
+        font-weight: 600;
+        border-left: 2px solid #cbd5e1;
+        padding-left: 10px;
+        text-transform: uppercase;
+    }
+    
+    /* Central NDL Search Banner */
+    .ndl-hero-banner {
+        background: radial-gradient(circle at right, rgba(6, 78, 59, 0.9) 0%, rgba(15, 23, 42, 0.95) 100%), 
+                    linear-gradient(135deg, #ea580c 0%, #d97706 50%, #064e3b 100%);
+        color: #ffffff;
+        padding: 80px 0;
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        margin-bottom: 40px;
+    }
+    
+    /* Sweeping background wave shapes */
+    .ndl-hero-banner::before {
+        content: "";
+        position: absolute;
+        bottom: -50px;
+        left: -50px;
+        width: 300px;
+        height: 300px;
+        background: rgba(234, 88, 12, 0.25);
+        border-radius: 50%;
+        filter: blur(50px);
+    }
+    .ndl-hero-banner::after {
+        content: "";
+        position: absolute;
+        top: -50px;
+        right: -50px;
+        width: 350px;
+        height: 350px;
+        background: rgba(6, 78, 59, 0.4);
+        border-radius: 50%;
+        filter: blur(60px);
+    }
+    
+    .ndl-search-bar {
+        background: #ffffff;
+        border-radius: 8px;
+        padding: 5px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        max-width: 800px;
+        margin: 0 auto;
+    }
+    
+    .ndl-search-select {
+        border: none;
+        background-color: #064e3b;
+        color: white;
+        border-radius: 6px;
+        padding: 10px 20px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    
+    .ndl-search-select:focus {
+        outline: none;
+    }
+    
+    .ndl-search-input {
+        border: none;
+        padding: 10px 15px;
+        font-size: 1.05rem;
+        width: 100%;
+        color: #0f172a;
+    }
+    
+    .ndl-search-input:focus {
+        outline: none;
+    }
+    
+    .ndl-search-btn {
+        background-color: #064e3b;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        padding: 10px 25px;
+        font-weight: 600;
+        transition: background-color 0.2s ease;
+    }
+    
+    .ndl-search-btn:hover {
+        background-color: #047857;
+    }
+    
+    /* Collection Cards Grid */
+    .ndl-card {
+        background: #ffffff;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        overflow: hidden;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        height: 100%;
+    }
+    
+    .ndl-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 20px -5px rgba(0,0,0,0.08);
+    }
+    
+    .ndl-card-header {
+        position: relative;
+        height: 120px;
+        background-size: cover;
+        background-position: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-align: center;
+        padding: 15px;
+    }
+    
+    /* Color overlays for NDL headers */
+    .ndl-overlay-green { background: rgba(6, 78, 59, 0.85); }
+    .ndl-overlay-blue { background: rgba(29, 78, 216, 0.85); }
+    .ndl-overlay-orange { background: rgba(194, 65, 12, 0.85); }
+    .ndl-overlay-purple { background: rgba(109, 40, 217, 0.85); }
+    .ndl-overlay-teal { background: rgba(15, 118, 110, 0.85); }
+    .ndl-overlay-slate { background: rgba(51, 65, 85, 0.85); }
+    
+    .ndl-card-title {
+        font-family: var(--heading-font);
+        font-size: 1.1rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        margin-bottom: 0;
+        z-index: 2;
+    }
+    
+    .ndl-card-icon-container {
+        position: absolute;
+        bottom: -25px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 50px;
+        height: 50px;
+        background: white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        border: 2px solid #e2e8f0;
+        z-index: 3;
+    }
+    
+    .ndl-card-icon-container i {
+        font-size: 1.25rem;
+    }
+    
+    .ndl-card-body {
+        padding: 40px 20px 20px 20px;
+    }
+    
+    .ndl-links-list {
+        list-style: none;
+        padding-left: 0;
+        margin-bottom: 0;
+    }
+    
+    .ndl-links-list li {
+        margin-bottom: 10px;
+        font-size: 0.9rem;
+    }
+    
+    .ndl-links-list a {
+        color: #475569;
+        text-decoration: none;
+        transition: color 0.15s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .ndl-links-list a:hover {
+        color: #064e3b;
+        font-weight: 500;
+    }
+    
+    .ndl-links-list i {
+        font-size: 0.6rem;
+        color: #d97706;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+{% if user.is_authenticated %}
+<!-- User Info Welcome Card -->
+<div class="row mb-4 animate-fade-in">
+    <div class="col-12">
+        <div class="card card-scholarly border-0 shadow bg-dark text-white overflow-hidden p-4 mb-3" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2 class="text-white font-family-serif mb-1">Welcome, {{ user.username }}!</h2>
+                    <p class="text-muted mb-0">
+                        <i class="fa-solid fa-hotel text-warning me-1"></i> Home Branch: <strong>{{ user.profile.branch.name|default:"Not Assigned" }}</strong> &nbsp;|&nbsp;
+                        <i class="fa-solid fa-envelope me-1"></i> {{ user.email }}
+                    </p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    {% if user.profile.payment_method_saved %}
+                        <span class="badge bg-success py-2 px-3 fs-6">
+                            <i class="fa-solid fa-credit-card me-1"></i> Stripe Auto-Billing Active
+                        </span>
+                    {% else %}
+                        <form action="{% url 'save_card' %}" method="POST" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-warning text-dark font-weight-bold btn-sm py-2 px-3 shadow-sm">
+                                <i class="fa-solid fa-credit-card me-2"></i>Link Card (Stripe Mock)
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- NDL Search Hero Banner -->
+<div class="row animate-fade-in" style="animation-delay: 0.05s;">
+    <div class="col-12 text-center">
+        <div class="ndl-hero-banner">
+            <h1 class="display-5 font-family-serif font-weight-bold mb-4">Digital Library System</h1>
+            
+            <!-- Dynamic NDL Search Bar -->
+            <form action="{% url 'catalog' %}" method="GET">
+                <div class="ndl-search-bar d-flex align-items-center">
+                    <select class="ndl-search-select d-none d-md-block">
+                        <option value="en">English</option>
+                        <option value="ta">Tamil</option>
+                        <option value="hi">Hindi</option>
+                    </select>
+                    <input type="text" name="q" class="ndl-search-input" placeholder="Search book titles, authors, or ISBN categories..." required>
+                    <button type="submit" class="ndl-search-btn">
+                        <i class="fa-solid fa-magnifying-glass me-2"></i>Search
+                    </button>
+                </div>
+            </form>
+            
+            {% if user.is_authenticated %}
+                <div class="mt-4 animate-fade-in" style="animation-delay: 0.1s;">
+                    <a href="{% url 'dashboard' %}" class="btn btn-warning text-dark font-weight-bold px-4 py-2 shadow-sm">
+                        <i class="fa-solid fa-chart-line me-2"></i>Go to My Library Dashboard
+                    </a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- NDL Archives Collections Grid -->
+<div class="row g-4 animate-fade-in" style="animation-delay: 0.1s;">
+    <!-- 1. Cultural Archives -->
+    <div class="col-md-6 col-lg-4">
+        <div class="ndl-card">
+            <div class="ndl-card-header ndl-overlay-orange">
+                <h4 class="ndl-card-title">Cultural Archives</h4>
+                <div class="ndl-card-icon-container text-warning">
+                    <i class="fa-solid fa-masks-theater"></i>
+                </div>
+            </div>
+            <div class="ndl-card-body">
+                <ul class="ndl-links-list">
+                    <li><a href="{% url 'catalog' %}?q=history"><i class="fa-solid fa-play"></i> Historical Manuscripts</a></li>
+                    <li><a href="{% url 'catalog' %}?category=Biography"><i class="fa-solid fa-play"></i> Biographies & Memoirs</a></li>
+                    <li><a href="{% url 'catalog' %}?q=fiction"><i class="fa-solid fa-play"></i> Classical Literature</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 2. Newspaper Archives -->
+    <div class="col-md-6 col-lg-4">
+        <div class="ndl-card">
+            <div class="ndl-card-header ndl-overlay-slate">
+                <h4 class="ndl-card-title">Newspaper Archives</h4>
+                <div class="ndl-card-icon-container text-secondary">
+                    <i class="fa-solid fa-newspaper"></i>
+                </div>
+            </div>
+            <div class="ndl-card-body">
+                <ul class="ndl-links-list">
+                    <li><a href="{% url 'catalog' %}?q=history"><i class="fa-solid fa-play"></i> Historical Gazettes</a></li>
+                    <li><a href="{% url 'catalog' %}?q=science"><i class="fa-solid fa-play"></i> Academic Journals</a></li>
+                    <li><a href="{% url 'catalog' %}?q=general"><i class="fa-solid fa-play"></i> Monthly Periodicals</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 3. Judicial Resources -->
+    <div class="col-md-6 col-lg-4">
+        <div class="ndl-card">
+            <div class="ndl-card-header ndl-overlay-blue">
+                <h4 class="ndl-card-title">Judicial Resources</h4>
+                <div class="ndl-card-icon-container text-primary">
+                    <i class="fa-solid fa-scale-balanced"></i>
+                </div>
+            </div>
+            <div class="ndl-card-body">
+                <ul class="ndl-links-list">
+                    <li><a href="{% url 'catalog' %}?q=business"><i class="fa-solid fa-play"></i> Corporate Law Reference</a></li>
+                    <li><a href="{% url 'catalog' %}?q=history"><i class="fa-solid fa-play"></i> Constitutional Acts</a></li>
+                    <li><a href="{% url 'catalog' %}?q=case"><i class="fa-solid fa-play"></i> Supreme Court Archives</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 4. Patents & Standards -->
+    <div class="col-md-6 col-lg-4">
+        <div class="ndl-card">
+            <div class="ndl-card-header ndl-overlay-teal">
+                <h4 class="ndl-card-title">Patents & Standards</h4>
+                <div class="ndl-card-icon-container text-success">
+                    <i class="fa-solid fa-lightbulb"></i>
+                </div>
+            </div>
+            <div class="ndl-card-body">
+                <ul class="ndl-links-list">
+                    <li><a href="{% url 'catalog' %}?category=Technology"><i class="fa-solid fa-play"></i> Algorithmic Inventions</a></li>
+                    <li><a href="{% url 'catalog' %}?q=mit"><i class="fa-solid fa-play"></i> Computing Standards</a></li>
+                    <li><a href="{% url 'catalog' %}?q=algorithm"><i class="fa-solid fa-play"></i> Patent Registries</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 5. School Education -->
+    <div class="col-md-6 col-lg-4">
+        <div class="ndl-card">
+            <div class="ndl-card-header ndl-overlay-purple">
+                <h4 class="ndl-card-title">School Education</h4>
+                <div class="ndl-card-icon-container text-purple">
+                    <i class="fa-solid fa-graduation-cap"></i>
+                </div>
+            </div>
+            <div class="ndl-card-body">
+                <ul class="ndl-links-list">
+                    <li><a href="{% url 'catalog' %}?category=Science"><i class="fa-solid fa-play"></i> Physics & Chemistry</a></li>
+                    <li><a href="{% url 'catalog' %}?q=history"><i class="fa-solid fa-play"></i> School Textbooks</a></li>
+                    <li><a href="{% url 'catalog' %}?q=algorithms"><i class="fa-solid fa-play"></i> Mathematics References</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 6. Higher Education -->
+    <div class="col-md-6 col-lg-4">
+        <div class="ndl-card">
+            <div class="ndl-card-header ndl-overlay-green">
+                <h4 class="ndl-card-title">Higher Education</h4>
+                <div class="ndl-card-icon-container text-success">
+                    <i class="fa-solid fa-microscope"></i>
+                </div>
+            </div>
+            <div class="ndl-card-body">
+                <ul class="ndl-links-list">
+                    <li><a href="{% url 'catalog' %}?category=Technology"><i class="fa-solid fa-play"></i> Computer Engineering</a></li>
+                    <li><a href="{% url 'catalog' %}?category=Science"><i class="fa-solid fa-play"></i> Postgraduate Research</a></li>
+                    <li><a href="{% url 'catalog' %}?q=cormen"><i class="fa-solid fa-play"></i> Thesis & Publications</a></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

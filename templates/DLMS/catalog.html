@@ -1,0 +1,129 @@
+{% extends 'DLMS/base.html' %}
+{% block title %}Search Catalog - Digital Library{% endblock %}
+
+{% block content %}
+<div class="row animate-fade-in">
+    <div class="col-12 mb-4">
+        <h1 class="font-family-serif mb-2"><i class="fa-solid fa-book text-warning me-2"></i>Scholarly Book Catalog</h1>
+        <p class="text-muted">Explore book collections, reserve physical copies, and download reference materials online.</p>
+    </div>
+</div>
+
+<div class="row animate-fade-in" style="animation-delay: 0.05s;">
+    <!-- Filter Sidebar Column -->
+    <div class="col-lg-3 mb-4">
+        <div class="catalog-sidebar shadow-sm">
+            <h4 class="font-family-serif fs-5 mb-3 border-bottom pb-2"><i class="fa-solid fa-filter me-2 text-warning"></i>Filter Catalog</h4>
+            
+            <form method="GET" action="{% url 'catalog' %}">
+                <!-- Search bar -->
+                <div class="mb-3">
+                    <label for="q" class="form-label font-weight-bold">Search Keywords</label>
+                    <input type="text" name="q" id="q" class="form-control" placeholder="Title, author, ISBN..." value="{{ q }}">
+                </div>
+                
+                <!-- Category Select -->
+                <div class="mb-3">
+                    <label for="category" class="form-label font-weight-bold">Genre Category</label>
+                    <select name="category" id="category" class="form-select">
+                        <option value="">All Categories</option>
+                        {% for cat in categories %}
+                            <option value="{{ cat }}" {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Branch Availability -->
+                <div class="mb-3">
+                    <label for="branch" class="form-label font-weight-bold">Library Branch</label>
+                    <select name="branch" id="branch" class="form-select">
+                        <option value="">All Branches</option>
+                        {% for b in branches %}
+                            <option value="{{ b.id }}" {% if selected_branch == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                
+                <!-- Format Choice -->
+                <div class="mb-4">
+                    <label class="form-label font-weight-bold d-block">Publication Type</label>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="type" id="typeAll" value="" {% if not selected_type %}checked{% endif %}>
+                        <label class="form-check-label" for="typeAll">All</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="type" id="typePhysical" value="physical" {% if selected_type == 'physical' %}checked{% endif %}>
+                        <label class="form-check-label" for="typePhysical">Physical</label>
+                    </div>
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="type" id="typeEbook" value="ebook" {% if selected_type == 'ebook' %}checked{% endif %}>
+                        <label class="form-check-label" for="typeEbook">E-Book</label>
+                    </div>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button type="submit" class="btn btn-navy"><i class="fa-solid fa-check me-2"></i>Filter Books</button>
+                    <a href="{% url 'catalog' %}" class="btn btn-outline-secondary"><i class="fa-solid fa-rotate-left me-2"></i>Clear Filters</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Books Results Column -->
+    <div class="col-lg-9">
+        <div class="row row-cols-1 row-cols-md-3 g-4">
+            {% for book in books %}
+                <div class="col">
+                    <div class="card card-scholarly h-100 border-0 shadow-sm overflow-hidden">
+                        
+                        <!-- Card cover top image or dynamic fallback wrapper -->
+                        <div class="book-cover-wrapper">
+                            {% if book.cover_image %}
+                                <img src="{{ book.cover_image.url }}" class="img-fluid" alt="Cover of {{ book.title }}">
+                            {% else %}
+                                <div class="book-cover-placeholder">
+                                    <i class="fa-solid fa-book-open text-muted d-block fs-1 mb-2"></i>
+                                    {{ book.title|truncatechars:35 }}
+                                </div>
+                            {% endif %}
+                            
+                            <!-- Badges on Cover -->
+                            {% if book.is_ebook %}
+                                <span class="book-badge bg-info text-white">E-Book</span>
+                            {% else %}
+                                <span class="book-badge bg-secondary text-white">Physical Copy</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="card-body p-3 d-flex flex-column justify-content-between">
+                            <div>
+                                <small class="text-warning text-uppercase font-weight-bold d-block mb-1" style="font-size: 0.75rem;">{{ book.category }}</small>
+                                <h5 class="card-title fs-6 mb-1 text-dark">{{ book.title }}</h5>
+                                <p class="card-text text-muted small mb-2">by {{ book.author }}</p>
+                                <p class="card-text text-muted small mb-0"><small>ISBN: {{ book.isbn }}</small></p>
+                            </div>
+                            
+                            <div class="mt-3 border-top pt-2 d-flex align-items-center justify-content-between">
+                                <a href="{% url 'book_detail' book.id %}" class="btn btn-gold btn-sm w-100 font-weight-bold py-2">
+                                    View Details & Availability
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% empty %}
+                <div class="col-12">
+                    <div class="card card-scholarly border-0 shadow-sm text-center py-5">
+                        <div class="card-body">
+                            <i class="fa-regular fa-folder-open text-muted fs-1 mb-3"></i>
+                            <h4 class="font-family-serif text-dark">No Books Found</h4>
+                            <p class="text-muted">No catalog records matched your criteria. Try adjusting keywords or selecting another branch.</p>
+                            <a href="{% url 'catalog' %}" class="btn btn-navy btn-sm">Reset Catalog Search</a>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

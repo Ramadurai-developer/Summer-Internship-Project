@@ -1,0 +1,82 @@
+{% extends 'DLMS/base.html' %}
+{% block title %}Pay Overdue Fine - Digital Library{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4 animate-fade-in">
+    <div class="col-md-6 col-lg-5">
+        <div class="card card-scholarly border-0 shadow">
+            <div class="card-header card-header-scholarly text-center py-4">
+                <i class="fa-solid fa-scale-unbalanced-flip text-danger fs-1 mb-2"></i>
+                <h3 class="mb-0 font-family-serif">Fine Payment (Stripe Gateway)</h3>
+                <p class="text-muted small mb-0">Secure digital clearance of outstanding accounts</p>
+            </div>
+            <div class="card-body p-4">
+                <!-- Order Summary -->
+                <div class="p-3 bg-light rounded mb-4">
+                    <h6 class="font-family-serif text-dark mb-2">Fine Account Summary</h6>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted">Overdue Book:</span>
+                        <strong class="text-dark">{{ fine.loan.book_instance.book.title }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="text-muted">Due Date:</span>
+                        <span>{{ fine.loan.due_date }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="text-muted">Return Status:</span>
+                        {% if fine.loan.return_date %}
+                            <span class="text-muted">Returned on {{ fine.loan.return_date }}</span>
+                        {% else %}
+                            <span class="text-danger font-weight-bold">Outstanding Overdue</span>
+                        {% endif %}
+                    </div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="h6 mb-0 font-weight-bold">Fine Accrued:</span>
+                        <span class="h5 mb-0 text-danger font-weight-bold">₹{{ fine.amount|stringformat:".2f" }}</span>
+                    </div>
+                </div>
+
+                <!-- Stripe Checkout Form -->
+                <form method="POST">
+                    {% csrf_token %}
+                    
+                    <h6 class="font-family-serif text-dark mb-3"><i class="fa-solid fa-shield-halved me-1 text-warning"></i>Card Details</h6>
+                    
+                    <div class="mb-3">
+                        <label for="cardNumber" class="form-label font-weight-bold text-muted small">Card Number</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white"><i class="fa-solid fa-credit-card text-muted"></i></span>
+                            <input type="text" class="form-control" id="cardNumber" placeholder="4242 4242 4242 4242" value="4242 4242 4242 4242" required>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-6 mb-3">
+                            <label for="cardExpiry" class="form-label font-weight-bold text-muted small">Expiration</label>
+                            <input type="text" class="form-control" id="cardExpiry" placeholder="12/28" value="12/28" required>
+                        </div>
+                        <div class="col-6 mb-3">
+                            <label for="cardCvc" class="form-label font-weight-bold text-muted small">CVC</label>
+                            <input type="text" class="form-control" id="cardCvc" placeholder="123" value="123" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="billingZip" class="form-label font-weight-bold text-muted small">Billing ZIP / Postal Code</label>
+                        <input type="text" class="form-control" id="billingZip" placeholder="90210" value="90210" required>
+                    </div>
+
+                    <div class="d-grid mb-2">
+                        <button type="submit" class="btn btn-navy btn-lg py-2">
+                            <i class="fa-solid fa-lock me-2"></i>Pay Fine ₹{{ fine.amount|stringformat:".2f" }}
+                        </button>
+                    </div>
+                    
+                    <p class="text-center small text-muted mb-0"><i class="fa-solid fa-lock text-success me-1"></i>Secure checkout. Transactions are mock-simulated for development.</p>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

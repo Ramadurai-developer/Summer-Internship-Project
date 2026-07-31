@@ -1,0 +1,309 @@
+{% extends 'DLMS/base.html' %}
+{% block title %}Member Dashboard - Digital Library{% endblock %}
+
+{% block content %}
+<div class="row mb-4 animate-fade-in">
+    <!-- User Info Summary Jumbotron -->
+    <div class="col-12">
+        <div class="card card-scholarly border-0 shadow bg-dark text-white overflow-hidden p-4 mb-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="text-white font-family-serif mb-1">Welcome, {{ user.username }}!</h1>
+                    <p class="text-muted mb-0">
+                        <i class="fa-solid fa-hotel text-warning me-1"></i> Home Branch: <strong>{{ profile.branch.name|default:"Not Assigned" }}</strong> &nbsp;|&nbsp;
+                        <i class="fa-solid fa-envelope me-1"></i> {{ user.email }}
+                    </p>
+                </div>
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
+                    {% if profile.payment_method_saved %}
+                        <span class="badge bg-success py-2 px-3 fs-6">
+                            <i class="fa-solid fa-credit-card me-1"></i> Stripe Auto-Billing Active
+                        </span>
+                    {% else %}
+                        <form action="{% url 'save_card' %}" method="POST" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-warning text-dark font-weight-bold btn-sm py-2 px-3 shadow-sm">
+                                <i class="fa-solid fa-credit-card me-2"></i>Link Card (Stripe Mock)
+                            </button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row animate-fade-in" style="animation-delay: 0.1s;">
+    <!-- Fines Warning Panel (if any exist) -->
+    {% if unpaid_fines %}
+        <div class="col-12 mb-4">
+            <div class="alert alert-warning border-warning shadow-sm d-flex align-items-center justify-content-between p-4" role="alert">
+                <div>
+                    <h4 class="alert-heading font-family-serif mb-1"><i class="fa-solid fa-sack-dollar me-2 text-danger"></i>Outstanding Overdue Fines!</h4>
+                    <p class="mb-0">You have <strong>{{ unpaid_fines.count }}</strong> unpaid fine(s) totaling <strong>₹{{ total_fine_amount|stringformat:".2f" }}</strong>. Please clear them online to maintain borrow privileges.</p>
+                </div>
+                <div>
+                    <!-- Link to pay fine directly -->
+                    {% for fine in unpaid_fines %}
+                        <a href="{% url 'pay_fine' fine.id %}" class="btn btn-danger font-weight-bold me-2 mb-2">
+                            Pay Fine (₹{{ fine.amount|stringformat:".2f" }}) via Stripe
+                        </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<div class="row">
+    <!-- Main Left Column -->
+    <div class="col-lg-8 mb-4">
+        
+        <!-- Active Checkouts Section -->
+        <div class="card card-scholarly border-0 shadow mb-4">
+            <div class="card-header card-header-scholarly d-flex align-items-center justify-content-between">
+                <h3 class="mb-0 fs-4"><i class="fa-solid fa-book-reader text-warning me-2"></i>Active Borrowed Books</h3>
+                <span class="badge badge-navy">{{ active_loans.count }} Borrowed</span>
+            </div>
+            <div class="card-body">
+                {% if active_loans %}
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr class="text-muted border-bottom">
+                                    <th>Book Cover</th>
+                                    <th>Title / Author</th>
+                                    <th>Checkout Date</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for loan in active_loans %}
+                                    <tr>
+                                        <td style="width: 70px;">
+                                            <div class="bg-secondary text-white rounded text-center py-2" style="font-size: 0.7rem; font-weight: bold; width: 50px; height: 70px; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                                                {% if loan.book_instance.book.cover_image %}
+                                                    <img src="{{ loan.book_instance.book.cover_image.url }}" class="img-fluid" alt="Cover">
+                                                {% else %}
+                                                    Book
+                                                {% endif %}
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <strong class="d-block text-dark">{{ loan.book_instance.book.title }}</strong>
+                                            <small class="text-muted">by {{ loan.book_instance.book.author }}</small>
+                                        </td>
+                                        <td>{{ loan.issue_date }}</td>
+                                        <td class="{% if loan.status == 'overdue' %}text-danger font-weight-bold{% endif %}">{{ loan.due_date }}</td>
+                                        <td>
+                                            {% if loan.status == 'overdue' %}
+                                                <span class="badge bg-danger">Overdue</span>
+                                            {% else %}
+                                                <span class="badge bg-success">Active</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <p class="text-muted mb-0">You have no active checkouts. Visit the search page to borrow books.</p>
+                        <a href="{% url 'catalog' %}" class="btn btn-navy btn-sm mt-3">Search Catalog</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Reservations Section -->
+        <div class="card card-scholarly border-0 shadow mb-4">
+            <div class="card-header card-header-scholarly d-flex align-items-center justify-content-between">
+                <h3 class="mb-0 fs-4"><i class="fa-regular fa-clock text-warning me-2"></i>Active Reserves</h3>
+                <span class="badge badge-navy">{{ reservations.count }} Pending</span>
+            </div>
+            <div class="card-body">
+                {% if reservations %}
+                    <div class="table-responsive">
+                        <table class="table align-middle mb-0">
+                            <thead>
+                                <tr class="text-muted border-bottom">
+                                    <th>Title</th>
+                                    <th>Branch Pickup</th>
+                                    <th>Request Date</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for reserve in reservations %}
+                                    <tr>
+                                        <td>
+                                            <strong class="d-block">{{ reserve.book.title }}</strong>
+                                            <small class="text-muted">by {{ reserve.book.author }}</small>
+                                        </td>
+                                        <td>{{ reserve.branch.name }}</td>
+                                        <td>{{ reserve.reservation_date|date:"Y-m-d" }}</td>
+                                        <td>
+                                            {% if reserve.status == 'pending' %}
+                                                <span class="badge bg-warning text-dark">Pending Pickup</span>
+                                            {% elif reserve.status == 'fulfilled' %}
+                                                <span class="badge bg-success">Checked Out</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Cancelled</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if reserve.status == 'pending' %}
+                                                <a href="{% url 'cancel_reservation' reserve.id %}" class="btn btn-outline-danger btn-sm">
+                                                    <i class="fa-regular fa-circle-xmark me-1"></i>Cancel
+                                                </a>
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <p class="text-muted mb-0">No active book reservations currently.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- E-Book Purchases Section -->
+        <div class="card card-scholarly border-0 shadow mb-4">
+            <div class="card-header card-header-scholarly">
+                <h3 class="mb-0 fs-4"><i class="fa-solid fa-tablet-screen-button text-warning me-2"></i>My Digital E-Books</h3>
+            </div>
+            <div class="card-body">
+                {% if purchased_ebooks %}
+                    <div class="row row-cols-1 row-cols-md-2 g-3">
+                        {% for purchase in purchased_ebooks %}
+                            <div class="col">
+                                <div class="p-3 border rounded d-flex align-items-center justify-content-between">
+                                    <div>
+                                        <h6 class="mb-0 text-dark">{{ purchase.book.title }}</h6>
+                                        <small class="text-muted">by {{ purchase.book.author }}</small>
+                                    </div>
+                                    <a href="{% url 'download_ebook' purchase.book.id %}" class="btn btn-gold btn-sm ms-2">
+                                        <i class="fa-solid fa-download me-1"></i> Download PDF
+                                    </a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted mb-0 text-center py-3">You haven't bought any premium e-books yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Recommendations Block -->
+        <div class="card card-scholarly border-0 shadow mb-4">
+            <div class="card-header card-header-scholarly">
+                <h3 class="mb-0 fs-4"><i class="fa-solid fa-wand-magic-sparkles text-warning me-2"></i>Recommended For You</h3>
+            </div>
+            <div class="card-body">
+                <div class="row row-cols-1 row-cols-md-2 g-3">
+                    {% for r_book in recommendations %}
+                        <div class="col">
+                            <div class="p-3 border rounded h-100 d-flex flex-column justify-content-between">
+                                <div>
+                                    <span class="badge bg-secondary mb-2" style="font-size: 0.7rem;">{{ r_book.category }}</span>
+                                    <h5 class="fs-6 mb-1 text-dark">{{ r_book.title }}</h5>
+                                    <p class="text-muted small mb-2">by {{ r_book.author }}</p>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-2">
+                                    <a href="{% url 'book_detail' r_book.id %}" class="btn btn-outline-navy btn-sm">Details</a>
+                                    {% if r_book.is_ebook %}
+                                        <span class="text-muted small"><i class="fa-solid fa-tablet-screen-button me-1"></i>E-Book</span>
+                                    {% else %}
+                                        <span class="text-muted small"><i class="fa-solid fa-book me-1"></i>Physical</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <div class="col-12 text-center py-3">
+                            <p class="text-muted mb-0">Catalog is being updated. Recommendations will appear here shortly.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Right Sidebar Column -->
+    <div class="col-lg-4">
+        
+        <!-- Reading Lists Portal -->
+        <div class="card card-scholarly border-0 shadow mb-4">
+            <div class="card-header card-header-scholarly">
+                <h3 class="mb-0 fs-5"><i class="fa-solid fa-list-check text-warning me-2"></i>My Reading Lists</h3>
+            </div>
+            <div class="card-body">
+                <!-- Create list form -->
+                <form action="{% url 'create_reading_list' %}" method="POST" class="mb-3">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <input type="text" name="name" class="form-control" placeholder="New list name..." required>
+                        <button type="submit" class="btn btn-gold btn-sm"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                </form>
+                
+                {% if reading_lists %}
+                    <ul class="list-group list-group-flush">
+                        {% for rlist in reading_lists %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0 bg-transparent">
+                                <div>
+                                    <strong class="text-dark">{{ rlist.name }}</strong>
+                                    <span class="text-muted small d-block">{{ rlist.books.count }} book(s)</span>
+                                </div>
+                                {% if rlist.is_public %}
+                                    <span class="badge bg-info">Public</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Private</span>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted mb-0 small">Create lists to save and organize your favorite titles.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Borrowing History (Returned Loans) -->
+        <div class="card card-scholarly border-0 shadow mb-4">
+            <div class="card-header card-header-scholarly">
+                <h3 class="mb-0 fs-5"><i class="fa-solid fa-clock-rotate-left text-warning me-2"></i>Borrowing History</h3>
+            </div>
+            <div class="card-body p-0">
+                {% if borrowing_history %}
+                    <div class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                        {% for loan in borrowing_history %}
+                            <div class="list-group-item px-3 py-2 bg-transparent">
+                                <small class="text-muted float-end">Returned: {{ loan.return_date }}</small>
+                                <strong class="d-block text-dark" style="font-size: 0.9rem;">{{ loan.book_instance.book.title }}</strong>
+                                <small class="text-muted">by {{ loan.book_instance.book.author }}</small>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="p-3 text-center">
+                        <p class="text-muted mb-0 small">Your returned book history will be recorded here.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

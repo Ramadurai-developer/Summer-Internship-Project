@@ -1,0 +1,314 @@
+{% extends 'DLMS/base.html' %}
+{% block title %}Librarian Panel - Digital Library{% endblock %}
+
+{% block content %}
+<div class="row mb-4 animate-fade-in">
+    <div class="col-12">
+        <div class="card card-scholarly border-0 shadow bg-dark text-white p-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%) !important;">
+            <div class="row align-items-center">
+                <div class="col-md-7">
+                    <h1 class="text-white font-family-serif mb-1">Librarian Operations & Analytics</h1>
+                    <p class="text-muted mb-0">System Dashboard & Analytics for Library Branch Inventories</p>
+                </div>
+                <div class="col-md-5 text-md-end mt-3 mt-md-0">
+                    <a href="{% url 'checkout_scanner' %}" class="btn btn-warning text-dark font-weight-bold me-2 py-2">
+                        <i class="fa-solid fa-qrcode me-2"></i>QR Scan Tool
+                    </a>
+                    <a href="{% url 'import_csv' %}" class="btn btn-outline-light py-2">
+                        <i class="fa-solid fa-file-import me-2"></i>CSV Bulk Upload
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Metrics Cards Section -->
+<div class="row g-3 mb-4 animate-fade-in" style="animation-delay: 0.05s;">
+    <!-- Stat 1 -->
+    <div class="col-md-4 col-lg-2">
+        <div class="card card-scholarly stat-card border-0 shadow h-100">
+            <div class="card-body p-3">
+                <small class="text-muted text-uppercase font-weight-bold">Titles</small>
+                <div class="stat-value">{{ total_books }}</div>
+            </div>
+        </div>
+    </div>
+    <!-- Stat 2 -->
+    <div class="col-md-4 col-lg-2">
+        <div class="card card-scholarly stat-card border-0 shadow h-100">
+            <div class="card-body p-3">
+                <small class="text-muted text-uppercase font-weight-bold">Total Copies</small>
+                <div class="stat-value">{{ total_copies }}</div>
+            </div>
+        </div>
+    </div>
+    <!-- Stat 3 -->
+    <div class="col-md-4 col-lg-2">
+        <div class="card card-scholarly stat-card border-0 shadow h-100">
+            <div class="card-body p-3">
+                <small class="text-muted text-uppercase font-weight-bold">Active Loans</small>
+                <div class="stat-value">{{ active_loans_count }}</div>
+            </div>
+        </div>
+    </div>
+    <!-- Stat 4 -->
+    <div class="col-md-4 col-lg-2">
+        <div class="card card-scholarly stat-card border-0 shadow h-100">
+            <div class="card-body p-3">
+                <small class="text-muted text-uppercase font-weight-bold text-danger">Overdue Books</small>
+                <div class="stat-value text-danger">{{ overdue_loans_count }}</div>
+            </div>
+        </div>
+    </div>
+    <!-- Stat 5 -->
+    <div class="col-md-4 col-lg-2">
+        <div class="card card-scholarly stat-card border-0 shadow h-100">
+            <div class="card-body p-3">
+                <small class="text-muted text-uppercase font-weight-bold text-warning">Reserves</small>
+                <div class="stat-value text-warning">{{ pending_reservations }}</div>
+            </div>
+        </div>
+    </div>
+    <!-- Stat 6 -->
+    <div class="col-md-4 col-lg-2">
+        <div class="card card-scholarly stat-card border-0 shadow h-100">
+            <div class="card-body p-3">
+                <small class="text-muted text-uppercase font-weight-bold text-success">Fines Paid</small>
+                <div class="stat-value text-success">₹{{ total_fines_collected|stringformat:".2f" }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Analytics Graphs Section -->
+<div class="row mb-4 animate-fade-in" style="animation-delay: 0.1s;">
+    <div class="col-lg-7 mb-4 mb-lg-0">
+        <div class="card card-scholarly border-0 shadow h-100">
+            <div class="card-header card-header-scholarly">
+                <h3 class="mb-0 fs-5"><i class="fa-solid fa-chart-column text-warning me-2"></i>Multi-Branch Stocking & Loans</h3>
+            </div>
+            <div class="card-body p-4">
+                <div style="position: relative; height: 300px;">
+                    <canvas id="branchChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-5">
+        <div class="card card-scholarly border-0 shadow h-100">
+            <div class="card-header card-header-scholarly">
+                <h3 class="mb-0 fs-5"><i class="fa-solid fa-chart-pie text-warning me-2"></i>Category Popularity (Checkouts)</h3>
+            </div>
+            <div class="card-body p-4 d-flex align-items-center justify-content-center">
+                <div style="position: relative; height: 260px; width: 100%;">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Logs & Tables Section -->
+<div class="row animate-fade-in" style="animation-delay: 0.15s;">
+    <!-- Recent Reserves -->
+    <div class="col-lg-6 mb-4">
+        <div class="card card-scholarly border-0 shadow h-100">
+            <div class="card-header card-header-scholarly d-flex align-items-center justify-content-between">
+                <h3 class="mb-0 fs-5"><i class="fa-solid fa-clock-rotate-left text-warning me-2"></i>Recent Reserves</h3>
+                <span class="badge badge-gold">Awaiting Pickup</span>
+            </div>
+            <div class="card-body">
+                {% if recent_reserves %}
+                    <div class="table-responsive">
+                        <table class="table align-middle table-sm" style="font-size: 0.9rem;">
+                            <thead>
+                                <tr class="text-muted border-bottom">
+                                    <th>Book Title</th>
+                                    <th>Member</th>
+                                    <th>Status</th>
+                                    <th>Fulfill Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for reserve in recent_reserves %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ reserve.book.title }}</strong>
+                                            <div class="text-muted small">Branch: {{ reserve.branch.name }}</div>
+                                        </td>
+                                        <td>{{ reserve.member.username }}</td>
+                                        <td>
+                                            {% if reserve.status == 'pending' %}
+                                                <span class="badge bg-warning text-dark">Pending</span>
+                                            {% elif reserve.status == 'fulfilled' %}
+                                                <span class="badge bg-success">Fulfilled</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Cancelled</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if reserve.status == 'pending' %}
+                                                <a href="{% url 'fulfill_reservation' reserve.id %}" class="btn btn-success btn-sm font-weight-bold">
+                                                    Issue Copy
+                                                </a>
+                                            {% else %}
+                                                -
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted py-4 text-center">No active reservation history recorded.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Checkouts -->
+    <div class="col-lg-6 mb-4">
+        <div class="card card-scholarly border-0 shadow h-100">
+            <div class="card-header card-header-scholarly d-flex align-items-center justify-content-between">
+                <h3 class="mb-0 fs-5"><i class="fa-solid fa-list-ol text-warning me-2"></i>Recent Checked Out Copies</h3>
+                <span class="badge badge-navy">Latest Activity</span>
+            </div>
+            <div class="card-body">
+                {% if recent_loans %}
+                    <div class="table-responsive">
+                        <table class="table align-middle table-sm" style="font-size: 0.9rem;">
+                            <thead>
+                                <tr class="text-muted border-bottom">
+                                    <th>Copy Code</th>
+                                    <th>Borrower</th>
+                                    <th>Due Date</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for loan in recent_loans %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ loan.book_instance.book.title }}</strong>
+                                            <div class="text-muted small">Copy: {{ loan.book_instance.id|stringformat:"s"|slice:":8" }}</div>
+                                        </td>
+                                        <td>{{ loan.member.username }}</td>
+                                        <td>{{ loan.due_date }}</td>
+                                        <td>
+                                            {% if loan.status == 'overdue' %}
+                                                <span class="badge bg-danger">Overdue</span>
+                                            {% elif loan.status == 'returned' %}
+                                                <span class="badge bg-secondary">Returned</span>
+                                            {% else %}
+                                                <span class="badge bg-success">Checked Out</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted py-4 text-center">No checkout operations executed yet.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // 1. Branch comparative inventory bar chart
+    const ctxBranch = document.getElementById('branchChart').getContext('2d');
+    
+    const branchLabels = [];
+    const branchCopiesData = [];
+    const branchActiveLoansData = [];
+    
+    {% for b in branches_data %}
+        branchLabels.push("{{ b.name }}");
+        branchCopiesData.push({{ b.copy_count }});
+        branchActiveLoansData.push({{ b.active_loan_count }});
+    {% endfor %}
+    
+    new Chart(ctxBranch, {
+        type: 'bar',
+        data: {
+            labels: branchLabels,
+            datasets: [
+                {
+                    label: 'Physical Copies Stored',
+                    data: branchCopiesData,
+                    backgroundColor: '#0f172a',
+                    borderColor: '#0f172a',
+                    borderWidth: 1
+                },
+                {
+                    label: 'Active Loans Outbound',
+                    data: branchActiveLoansData,
+                    backgroundColor: '#d97706',
+                    borderColor: '#d97706',
+                    borderWidth: 1
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+
+    // 2. Category popularity donut chart
+    const ctxCategory = document.getElementById('categoryChart').getContext('2d');
+    
+    const catLabels = [];
+    const catData = [];
+    
+    {% for c in category_popularity %}
+        catLabels.push("{{ c.category }}");
+        catData.push({{ c.loan_count }});
+    {% endfor %}
+    
+    new Chart(ctxCategory, {
+        type: 'doughnut',
+        data: {
+            labels: catLabels,
+            datasets: [{
+                data: catData,
+                backgroundColor: [
+                    '#0f172a',
+                    '#d97706',
+                    '#475569',
+                    '#b45309',
+                    '#1e293b',
+                    '#64748b'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'right'
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

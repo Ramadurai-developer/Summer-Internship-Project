@@ -1,0 +1,82 @@
+{% extends 'DLMS/base.html' %}
+{% block title %}Sign In - Digital Library{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center py-5 animate-fade-in">
+    <div class="col-md-5">
+        <div class="card card-scholarly border-0 shadow">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-warning text-dark rounded-circle mb-3" style="width: 60px; height: 60px; font-size: 1.5rem;">
+                        <i class="fa-solid fa-lock"></i>
+                    </div>
+                    <h2 class="card-title font-family-serif">Sign In</h2>
+                    <p class="text-muted">Enter your scholarly credentials to access the portal</p>
+                </div>
+
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="username" class="form-label font-weight-bold">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-user text-muted"></i></span>
+                            <input type="text" class="form-control border-start-0 ps-0" id="username" name="username" placeholder="e.g. member" required>
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="password" class="form-label font-weight-bold">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i class="fa-solid fa-key text-muted"></i></span>
+                            <input type="password" class="form-control border-start-0 ps-0" id="password" name="password" placeholder="••••••••" required>
+                        </div>
+                    </div>
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="btn btn-gold btn-lg py-2">
+                            <i class="fa-solid fa-right-to-bracket me-2"></i>Sign In
+                        </a>
+                    </div>
+                </form>
+
+                <div class="text-center mt-4">
+                    <p class="mb-0 text-muted">New to the library? <a href="{% url 'register' %}" class="text-warning font-weight-bold text-decoration-none">Create a Member Account</a></p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Helpful Credential Guide for Testing -->
+        <div class="card card-scholarly border-0 shadow mt-4">
+            <div class="card-body p-4 bg-light text-dark rounded">
+                <h6 class="font-family-serif text-dark mb-3"><i class="fa-solid fa-circle-info me-2 text-warning"></i>Testing Credentials (Database Seeded)</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-borderless mb-0" style="font-size: 0.85rem;">
+                        <thead>
+                            <tr class="border-bottom text-muted">
+                                <th>Role</th>
+                                <th>Username</th>
+                                <th>Password</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><strong>Member</strong></td>
+                                <td><code>member</code></td>
+                                <td><code>mempass</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Librarian</strong></td>
+                                <td><code>librarian</code></td>
+                                <td><code>libpass</code></td>
+                            </tr>
+                            <tr>
+                                <td><strong>Admin</strong></td>
+                                <td><code>admin</code></td>
+                                <td><code>adminpass</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

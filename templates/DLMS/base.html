@@ -1,0 +1,152 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Digital Library Management System{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+    <!-- Custom Scholarly CSS -->
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Scholarly Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark navbar-scholarly py-3">
+        <div class="container">
+            <a class="navbar-brand" href="{% url 'dashboard' %}">
+                <i class="fa-solid fa-book-open-reader me-2 text-warning"></i>
+                PS <span>Library</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent" aria-controls="navbarContent" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'dashboard' and not request.path == '/catalog/' %}active{% endif %}" href="{% url 'dashboard' %}">
+                            <i class="fa-solid fa-house me-1"></i> Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.resolver_match.url_name == 'catalog' %}active{% endif %}" href="{% url 'catalog' %}">
+                            <i class="fa-solid fa-magnifying-glass me-1"></i> Search Catalog
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        {% if user.profile.role in 'librarian,admin' %}
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'checkout_scanner' %}active{% endif %}" href="{% url 'checkout_scanner' %}">
+                                    <i class="fa-solid fa-qrcode me-1"></i> QR Checkout Tool
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link {% if request.resolver_match.url_name == 'import_csv' %}active{% endif %}" href="{% url 'import_csv' %}">
+                                    <i class="fa-solid fa-file-import me-1"></i> CSV Import
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="/admin/" target="_blank">
+                                    <i class="fa-solid fa-user-shield me-1"></i> Admin Panel
+                                </a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                <div class="d-flex align-items-center">
+                    {% if user.is_authenticated %}
+                        <div class="dropdown">
+                            <button class="btn btn-outline-light dropdown-toggle" type="button" id="userDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fa-regular fa-user me-2"></i>{{ user.username }} 
+                                <span class="badge bg-warning text-dark ms-1" style="font-size: 0.75rem;">{{ user.profile.get_role_display }}</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2" aria-labelledby="userDropdown">
+                                <li>
+                                    <a class="dropdown-content py-2 px-3 d-block text-dark text-decoration-none border-bottom" href="#">
+                                        <small class="text-muted d-block">Home Branch</small>
+                                        <strong>{{ user.profile.branch.name|default:"Not Assigned" }}</strong>
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider my-0"></li>
+                                <li>
+                                    <a class="dropdown-item py-2 text-danger" href="{% url 'logout' %}">
+                                        <i class="fa-solid fa-right-from-bracket me-2"></i>Sign Out
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-outline-light me-2">
+                            <i class="fa-solid fa-right-to-bracket me-1"></i> Sign In
+                        </a>
+                        <a href="{% url 'register' %}" class="btn btn-gold">
+                            <i class="fa-solid fa-user-plus me-1"></i> Register
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Messages / Alerts -->
+    <div class="container mt-4">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% else %}success{% endif %} alert-dismissible fade show shadow-sm" role="alert">
+                    <i class="fa-solid {% if message.tags == 'error' %}fa-circle-exclamation{% elif message.tags == 'warning' %}fa-triangle-exclamation{% else %}fa-circle-check{% endif %} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    </div>
+
+    <!-- Main Content Block -->
+    <main class="container my-4 flex-grow-1">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Scholarly Footer -->
+    <footer class="text-center text-md-start">
+        <div class="container">
+            <div class="row py-3">
+                <div class="col-md-6 mb-3 mb-md-0">
+                    <h5 class="footer-portal-title font-family-serif mb-2"><i class="fa-solid fa-book-open me-2"></i>PS Library Portal</h5>
+                    <p class="mb-0 footer-portal-desc">A state-of-the-art scholarly ecosystem facilitating catalog search, reservation, auto-fining, and e-book access across academic branches.</p>
+                </div>
+                <div class="col-md-3 mb-3 mb-md-0">
+                    <h6 class="text-warning text-uppercase mb-2">Operation Hours</h6>
+                    <ul class="list-unstyled text-muted mb-0">
+                        <li>Mon - Fri: 8:00 AM - 10:00 PM</li>
+                        <li>Sat - Sun: 10:00 AM - 6:00 PM</li>
+                    </ul>
+                </div>
+                <div class="col-md-3">
+                    <h6 class="text-warning text-uppercase mb-2">Helpdesk</h6>
+                    <ul class="list-unstyled text-muted mb-0">
+                        <li><i class="fa-solid fa-envelope me-2"></i>support@library.edu</li>
+                        <li><i class="fa-solid fa-phone me-2"></i>+1 (555) 010-9000</li>
+                    </ul>
+                </div>
+            </div>
+            <hr class="border-secondary my-3">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-center text-muted">
+                <p class="mb-0">&copy; 2026 Digital Library Management System. All Rights Reserved.</p>
+                <div class="mt-2 mt-md-0">
+                    <a href="#" class="text-muted text-decoration-none me-3"><i class="fa-brands fa-facebook"></i></a>
+                    <a href="#" class="text-muted text-decoration-none me-3"><i class="fa-brands fa-twitter"></i></a>
+                    <a href="#" class="text-muted text-decoration-none"><i class="fa-brands fa-github"></i></a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

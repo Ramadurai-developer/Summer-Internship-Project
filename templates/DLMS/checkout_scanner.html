@@ -1,0 +1,218 @@
+{% extends 'DLMS/base.html' %}
+{% block title %}QR Scanner Panel - Digital Library{% endblock %}
+
+{% block content %}
+<div class="row mb-4 animate-fade-in">
+    <div class="col-12">
+        <h1 class="font-family-serif mb-2"><i class="fa-solid fa-qrcode text-warning me-2"></i>QR Code Operations Scanner</h1>
+        <p class="text-muted">Simulate QR code checkouts and returns. Load a copy ID from the catalog detail page or copy-paste UUID codes.</p>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Scanner Simulator Panel -->
+    <div class="col-lg-7 mb-4">
+        <div class="card card-scholarly border-0 shadow mb-4">
+            <div class="card-header card-header-scholarly">
+                <ul class="nav nav-tabs card-header-tabs" id="scannerTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active font-family-serif font-weight-bold" id="issue-tab" data-bs-toggle="tab" data-bs-target="#issuePanel" type="button" role="tab" aria-controls="issuePanel" aria-selected="true">
+                            <i class="fa-solid fa-book-bookmark me-2"></i>Issue Copy (Check Out)
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link font-family-serif font-weight-bold" id="return-tab" data-bs-toggle="tab" data-bs-target="#returnPanel" type="button" role="tab" aria-controls="returnPanel" aria-selected="false">
+                            <i class="fa-solid fa-arrow-rotate-left me-2"></i>Receive Copy (Return)
+                        </button>
+                    </li>
+                </ul>
+            </div>
+            
+            <div class="card-body p-4">
+                <div class="tab-content" id="scannerTabContent">
+                    
+                    <!-- Issue Copy Tab Panel -->
+                    <div class="tab-pane fade show active" id="issuePanel" role="tabpanel" aria-labelledby="issue-tab">
+                        <h5 class="font-family-serif text-dark mb-3">Check Out Book Instance</h5>
+                        <form id="issueForm">
+                            {% csrf_token %}
+                            <div class="mb-3">
+                                <label for="issueCopyId" class="form-label font-weight-bold text-muted small">Book Copy UUID</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="fa-solid fa-fingerprint text-muted"></i></span>
+                                    <input type="text" class="form-control" id="issueCopyId" name="copy_id" placeholder="e.g. 123e4567-e89b-12d3-a456-426614174000" required>
+                                </div>
+                                <small class="text-muted">Enter the complete unique UUID of the physical book copy.</small>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label for="issueUsername" class="form-label font-weight-bold text-muted small">Borrower Username</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="fa-solid fa-user text-muted"></i></span>
+                                    <input type="text" class="form-control" id="issueUsername" name="username" placeholder="e.g. member" required>
+                                </div>
+                                <small class="text-muted">The registered member profile username.</small>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-gold w-100 py-2 font-weight-bold">
+                                <i class="fa-solid fa-barcode me-2"></i>Issue Book Copy
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- Return Copy Tab Panel -->
+                    <div class="tab-pane fade" id="returnPanel" role="tabpanel" aria-labelledby="return-tab">
+                        <h5 class="font-family-serif text-dark mb-3">Process Return Check-In</h5>
+                        <form id="returnForm">
+                            {% csrf_token %}
+                            <div class="mb-4">
+                                <label for="returnCopyId" class="form-label font-weight-bold text-muted small">Book Copy UUID</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="fa-solid fa-fingerprint text-muted"></i></span>
+                                    <input type="text" class="form-control" id="returnCopyId" name="copy_id" placeholder="e.g. 123e4567-e89b-12d3-a456-426614174000" required>
+                                </div>
+                                <small class="text-muted">Overdue fines will automatically calculate and charge if they have a card saved.</small>
+                            </div>
+                            
+                            <button type="submit" class="btn btn-navy w-100 py-2 font-weight-bold">
+                                <i class="fa-solid fa-arrow-turn-down fa-rotate-90 me-2"></i>Receive Return
+                            </button>
+                        </form>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+        
+        <!-- Live Scan Feedback Banner -->
+        <div id="scanResult" class="alert alert-info border-info d-none animate-fade-in shadow-sm" role="alert">
+            <h6 class="alert-heading font-family-serif font-weight-bold mb-1" id="scanResultTitle">Scan Status</h6>
+            <p class="mb-0 small" id="scanResultMessage">Feedback messages will appear here.</p>
+        </div>
+    </div>
+    
+    <!-- Reservations List Panel -->
+    <div class="col-lg-5">
+        <div class="card card-scholarly border-0 shadow h-100">
+            <div class="card-header card-header-scholarly">
+                <h3 class="mb-0 fs-5"><i class="fa-solid fa-receipt text-warning me-2"></i>Active Reserves (Pickup Queue)</h3>
+            </div>
+            <div class="card-body">
+                {% if pending_reserves %}
+                    <div class="list-group list-group-flush">
+                        {% for reserve in pending_reserves %}
+                            <div class="list-group-item px-0 bg-transparent py-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <strong class="text-dark">{{ reserve.book.title }}</strong>
+                                        <div class="text-muted small">Reserved by: <code>{{ reserve.member.username }}</code></div>
+                                        <div class="text-muted small">Branch: {{ reserve.branch.name }}</div>
+                                    </div>
+                                    <a href="{% url 'fulfill_reservation' reserve.id %}" class="btn btn-success btn-sm font-weight-bold">
+                                        Fulfill Reserve
+                                    </a>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center py-5">No reservations are currently pending pickup.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Pre-populate BookInstance Copy ID from query parameters if loaded
+    document.addEventListener("DOMContentLoaded", function() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const copyId = urlParams.get('copy_id');
+        if (copyId) {
+            document.getElementById('issueCopyId').value = copyId;
+            document.getElementById('returnCopyId').value = copyId;
+            // Focus on member input
+            document.getElementById('issueUsername').focus();
+        }
+    });
+
+    const scanResult = document.getElementById('scanResult');
+    const scanResultTitle = document.getElementById('scanResultTitle');
+    const scanResultMessage = document.getElementById('scanResultMessage');
+
+    function displayFeedback(success, message) {
+        scanResult.classList.remove('d-none', 'alert-success', 'alert-danger', 'alert-info');
+        if (success) {
+            scanResult.classList.add('alert-success');
+            scanResultTitle.innerHTML = '<i class="fa-solid fa-circle-check me-2"></i>Transaction Success';
+        } else {
+            scanResult.classList.add('alert-danger');
+            scanResultTitle.innerHTML = '<i class="fa-solid fa-circle-exclamation me-2"></i>Transaction Failed';
+        }
+        scanResultMessage.innerText = message;
+    }
+
+    // Ajax Checkout Issue Form Submit
+    document.getElementById('issueForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const copyId = document.getElementById('issueCopyId').value;
+        const username = document.getElementById('issueUsername').value;
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        const formData = new FormData();
+        formData.append('copy_id', copyId);
+        formData.append('username', username);
+        formData.append('csrfmiddlewaretoken', csrfToken);
+
+        fetch("{% url 'issue_book' %}", {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            displayFeedback(data.success, data.message);
+            if (data.success) {
+                document.getElementById('issueCopyId').value = '';
+                document.getElementById('issueUsername').value = '';
+            }
+        })
+        .catch(err => {
+            displayFeedback(false, "Network communication error. Please try again.");
+        });
+    });
+
+    // Ajax Checkin Return Form Submit
+    document.getElementById('returnForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const copyId = document.getElementById('returnCopyId').value;
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+        const formData = new FormData();
+        formData.append('copy_id', copyId);
+        formData.append('csrfmiddlewaretoken', csrfToken);
+
+        fetch("{% url 'return_book' %}", {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            displayFeedback(data.success, data.message);
+            if (data.success) {
+                document.getElementById('returnCopyId').value = '';
+            }
+        })
+        .catch(err => {
+            displayFeedback(false, "Network communication error. Please try again.");
+        });
+    });
+</script>
+{% endblock %}

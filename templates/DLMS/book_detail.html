@@ -1,0 +1,212 @@
+{% extends 'DLMS/base.html' %}
+{% block title %}{{ book.title }} - Details{% endblock %}
+
+{% block content %}
+<!-- Back Button -->
+<div class="row mb-3 animate-fade-in">
+    <div class="col-12">
+        <a href="{% url 'catalog' %}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-left me-2"></i>Back to Catalog Search</a>
+    </div>
+</div>
+
+<div class="row mb-4 animate-fade-in" style="animation-delay: 0.05s;">
+    <!-- Book Core Info Box -->
+    <div class="col-md-4 mb-4 mb-md-0">
+        <div class="card card-scholarly border-0 shadow text-center p-4">
+            <div class="book-cover-wrapper mx-auto mb-3" style="max-width: 200px;">
+                {% if book.cover_image %}
+                    <img src="{{ book.cover_image.url }}" class="img-fluid" alt="Cover of {{ book.title }}">
+                {% else %}
+                    <div class="book-cover-placeholder">
+                        <i class="fa-solid fa-book-open text-muted d-block fs-1 mb-2"></i>
+                        {{ book.title|truncatechars:35 }}
+                    </div>
+                {% endif %}
+            </div>
+            
+            <h4 class="font-family-serif text-dark fs-5 mb-1">{{ book.title }}</h4>
+            <p class="text-muted small">by {{ book.author }}</p>
+            
+            <hr class="my-3">
+            
+            <ul class="list-unstyled text-start small mb-0">
+                <li class="mb-2"><strong>ISBN:</strong> <span class="text-muted float-end">{{ book.isbn }}</span></li>
+                <li class="mb-2"><strong>Category:</strong> <span class="text-muted float-end">{{ book.category }}</span></li>
+                <li class="mb-2"><strong>Publisher:</strong> <span class="text-muted float-end">{{ book.publisher|default:"-" }}</span></li>
+                <li class="mb-0"><strong>Pub Date:</strong> <span class="text-muted float-end">{{ book.publication_date|default:"-" }}</span></li>
+            </ul>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card card-scholarly border-0 shadow p-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <span class="badge badge-gold mb-2">{{ book.category }}</span>
+                <h2 class="font-family-serif text-dark mb-3">{{ book.title }}</h2>
+                <h5 class="text-muted fs-6 mb-3">Written by <strong>{{ book.author }}</strong></h5>
+                
+                <h6 class="font-family-serif text-dark border-bottom pb-2 mb-2">Description</h6>
+                <p class="text-muted" style="line-height: 1.6;">{{ book.description|default:"No description provided for this work. Contact the library administration desk for references." }}</p>
+            </div>
+            
+            <!-- Book Transaction Actions Box -->
+            <div class="p-3 bg-light rounded mt-4">
+                <div class="row align-items-center">
+                    <div class="col-md-7">
+                        {% if book.is_ebook %}
+                            <h6 class="mb-1"><i class="fa-solid fa-tablet-screen-button me-2 text-warning"></i>Digital Copy E-Book</h6>
+                            {% if book.ebook_price > 0 %}
+                                {% if user.profile.role in 'librarian,admin' %}
+                                    <p class="text-success small mb-0">E-Book Price: <strong>Free (Staff Access)</strong></p>
+                                {% else %}
+                                    <p class="text-muted small mb-0">E-Book Price: <strong>₹{{ book.ebook_price|stringformat:".2f" }}</strong></p>
+                                {% endif %}
+                            {% else %}
+                                <p class="text-success small mb-0">Free Reference Download Available</p>
+                            {% endif %}
+                        {% else %}
+                            <h6 class="mb-1"><i class="fa-solid fa-layer-group me-2 text-warning"></i>Physical Copy Availability</h6>
+                            <p class="text-muted small mb-0">Copies Available: <strong>{{ available_instances.count }}</strong> of {{ instances.count }} copies</p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="col-md-5 text-md-end mt-3 mt-md-0">
+                        {% if user.is_authenticated %}
+                            {% if book.is_ebook %}
+                                {% if book.ebook_price == 0 or is_purchased %}
+                                    <a href="{% url 'download_ebook' book.id %}" class="btn btn-gold btn-sm w-100 py-2">
+                                        <i class="fa-solid fa-download me-2"></i>Download E-Book
+                                    </a>
+                                {% else %}
+                                    <a href="{% url 'buy_ebook' book.id %}" class="btn btn-warning text-dark font-weight-bold btn-sm w-100 py-2">
+                                        <i class="fa-solid fa-credit-card me-2"></i>Buy E-Book (₹{{ book.ebook_price|stringformat:".2f" }})
+                                    </a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% url 'reserve_book' book.id %}" class="btn btn-gold btn-sm w-100 py-2">
+                                    <i class="fa-solid fa-clock me-2"></i>Reserve For Pickup
+                                </a>
+                            {% endif %}
+                        {% else %}
+                            <a href="{% url 'login' %}" class="btn btn-navy btn-sm w-100 py-2">
+                                Sign In to Request Book
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Add to Reading list dropdown if logged in -->
+            {% if user.is_authenticated and user.profile.role == 'member' %}
+                <div class="mt-3">
+                    <form method="POST" action="#" class="d-flex align-items-center">
+                        <span class="small text-muted me-2">Save to Reading List:</span>
+                        <!-- Displaying active lists options -->
+                        <div class="input-group input-group-sm w-50">
+                            <select class="form-select" onchange="location = this.value;">
+                                <option value="">Select List...</option>
+                                {% for rlist in user.reading_lists.all %}
+                                    <option value="{% url 'add_to_reading_list' rlist.id book.id %}">{{ rlist.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </form>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Branch copies & QR codes section -->
+{% if not book.is_ebook %}
+<div class="row animate-fade-in" style="animation-delay: 0.1s;">
+    <div class="col-12 mt-3">
+        <div class="card card-scholarly border-0 shadow mb-4">
+            <div class="card-header card-header-scholarly">
+                <h3 class="mb-0 fs-5"><i class="fa-solid fa-hotel text-warning me-2"></i>Branch Physical Copies (QR Checkout Ready)</h3>
+            </div>
+            <div class="card-body">
+                {% if instances %}
+                    <div class="table-responsive">
+                        <table class="table align-middle">
+                            <thead>
+                                <tr class="text-muted border-bottom">
+                                    <th>Copy UUID ID (First 8 chars)</th>
+                                    <th>Library / Branch</th>
+                                    <th>Distance</th>
+                                    <th>Branch Address</th>
+                                    <th>Status / Action</th>
+                                    <th>Dynamic Copy QR Code</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for copy in instances %}
+                                    <tr>
+                                        <td><code>{{ copy.id|stringformat:"s"|slice:":8" }}...</code></td>
+                                        <td><strong>{{ copy.branch.name }}</strong></td>
+                                        <td><span class="text-secondary small font-weight-bold"><i class="fa-solid fa-location-dot text-warning me-1"></i>{{ copy.distance }}</span></td>
+                                        <td class="small text-muted">{{ copy.branch.address }}</td>
+                                        <td>
+                                            {% if copy.status == 'available' %}
+                                                {% if user.is_authenticated %}
+                                                    <a href="{% url 'reserve_book' book.id %}?branch_id={{ copy.branch.id }}" class="btn btn-success btn-sm font-weight-bold">
+                                                        <i class="fa-solid fa-clock-rotate-left me-1"></i>Borrow/Reserve
+                                                    </a>
+                                                {% else %}
+                                                    <span class="badge bg-success">Available</span>
+                                                {% endif %}
+                                            {% elif copy.status == 'borrowed' %}
+                                                <span class="badge bg-primary">On Loan</span>
+                                            {% elif copy.status == 'reserved' %}
+                                                <span class="badge bg-warning text-dark">Reserved</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Maintenance</span>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            <!-- Button Trigger Modal -->
+                                            <button type="button" class="btn btn-outline-navy btn-sm" data-bs-toggle="modal" data-bs-target="#qrModal-{{ copy.id }}">
+                                                <i class="fa-solid fa-qrcode me-1"></i>View QR Code
+                                            </button>
+                                            
+                                            <!-- QR Modal -->
+                                            <div class="modal fade" id="qrModal-{{ copy.id }}" tabindex="-1" aria-labelledby="qrModalLabel-{{ copy.id }}" aria-hidden="true">
+                                                <div class="modal-dialog modal-dialog-centered" style="max-width: 300px;">
+                                                    <div class="modal-content border-0 card-scholarly">
+                                                        <div class="modal-header border-0 pb-0">
+                                                            <h5 class="modal-title font-family-serif text-dark fs-6" id="qrModalLabel-{{ copy.id }}">Copy QR Code</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        </div>
+                                                        <div class="modal-body text-center pt-2">
+                                                            <div class="qr-container mb-3">
+                                                                <img src="{% url 'qr_code' copy.id %}" width="160" height="160" alt="Copy QR Code">
+                                                            </div>
+                                                            <p class="mb-0 small text-muted">Copy ID for Scanner Checkout:</p>
+                                                            <code>{{ copy.id }}</code>
+                                                            
+                                                            {% if user.profile.role in 'librarian,admin' %}
+                                                                <div class="mt-3">
+                                                                    <a href="{% url 'checkout_scanner' %}?copy_id={{ copy.id }}" class="btn btn-gold btn-sm w-100">
+                                                                        Load into Scan Tool
+                                                                    </a>
+                                                                </div>
+                                                            {% endif %}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <p class="text-muted text-center py-4 mb-0">No physical copies are cataloged for this title in any library branch.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
