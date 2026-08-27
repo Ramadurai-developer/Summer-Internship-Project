@@ -84,6 +84,12 @@ def register_view(request):
         return redirect('dashboard')
         
     branches = Branch.objects.all()
+    if not branches.exists():
+        Branch.objects.get_or_create(name="Central Library", defaults={"address": "123 Scholarly Way, Oxford City", "phone": "555-0100"})
+        Branch.objects.get_or_create(name="West End Branch", defaults={"address": "456 Sunset Boulevard, Westside", "phone": "555-0200"})
+        Branch.objects.get_or_create(name="Northside Tech Hub", defaults={"address": "789 Innovation Drive, Tech Valley", "phone": "555-0300"})
+        branches = Branch.objects.all()
+
     return render(request, 'DLMS/register.html', {'branches': branches})
 
 def login_view(request):
